@@ -116,84 +116,84 @@ std::atomic<bool> g_StopDialogPolling{false};
 std::string g_DialogText = "";
 std::mutex g_DialogMutex;
 
-void DialogWorker()
-{
-    std::string lastText = "";
-    while (true)
-    {
-        if (g_StopDialogPolling.load())
-        {
-            break;
-        }
+// void DialogWorker()
+// {
+//     std::string lastText = "";
+//     while (true)
+//     {
+//         if (g_StopDialogPolling.load())
+//         {
+//             break;
+//         }
 
-        HINTERNET hInternet = InternetOpenA("FufuLauncher Unlock/1.7.2.0", INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0);
-        if (hInternet)
-        {
-            DWORD timeout = 5000;
-            InternetSetOptionA(hInternet, INTERNET_OPTION_CONNECT_TIMEOUT, &timeout, sizeof(DWORD));
+//         HINTERNET hInternet = InternetOpenA("FufuLauncher Unlock/1.7.2.0", INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0);
+//         if (hInternet)
+//         {
+//             DWORD timeout = 5000;
+//             InternetSetOptionA(hInternet, INTERNET_OPTION_CONNECT_TIMEOUT, &timeout, sizeof(DWORD));
 
-            HINTERNET hConnect = InternetOpenUrlA(hInternet, "https://fufu.skin/dialog.json", NULL, 0,
-                                                  INTERNET_FLAG_RELOAD | INTERNET_FLAG_SECURE, 0);
-            if (hConnect)
-            {
-                char buffer[1024];
-                DWORD bytesRead;
-                std::string response = "";
+//             HINTERNET hConnect = InternetOpenUrlA(hInternet, "https://fufu.skin/dialog.json", NULL, 0,
+//                                                   INTERNET_FLAG_RELOAD | INTERNET_FLAG_SECURE, 0);
+//             if (hConnect)
+//             {
+//                 char buffer[1024];
+//                 DWORD bytesRead;
+//                 std::string response = "";
 
-                while (InternetReadFile(hConnect, buffer, sizeof(buffer) - 1, &bytesRead) && bytesRead > 0)
-                {
-                    buffer[bytesRead] = '\0';
-                    response += buffer;
-                }
+//                 while (InternetReadFile(hConnect, buffer, sizeof(buffer) - 1, &bytesRead) && bytesRead > 0)
+//                 {
+//                     buffer[bytesRead] = '\0';
+//                     response += buffer;
+//                 }
 
-                if (!response.empty())
-                {
-                    std::regex dialogRegex(R"REGEX("dialog"\s*:\s*(true|false))REGEX");
-                    std::regex textRegex(R"REGEX("text"\s*:\s*"((?:\\.|[^"\\])*)")REGEX");
-                    std::smatch match;
-                    bool isDialog = false;
+//                 if (!response.empty())
+//                 {
+//                     std::regex dialogRegex(R"REGEX("dialog"\s*:\s*(true|false))REGEX");
+//                     std::regex textRegex(R"REGEX("text"\s*:\s*"((?:\\.|[^"\\])*)")REGEX");
+//                     std::smatch match;
+//                     bool isDialog = false;
 
-                    if (std::regex_search(response, match, dialogRegex))
-                    {
-                        if (match[1].str() == "true")
-                        {
-                            isDialog = true;
-                        }
-                    }
+//                     if (std::regex_search(response, match, dialogRegex))
+//                     {
+//                         if (match[1].str() == "true")
+//                         {
+//                             isDialog = true;
+//                         }
+//                     }
 
-                    if (isDialog && std::regex_search(response, match, textRegex))
-                    {
-                        std::string currentText = match[1].str();
+//                     if (isDialog && std::regex_search(response, match, textRegex))
+//                     {
+//                         std::string currentText = match[1].str();
 
-                        size_t pos = 0;
-                        while ((pos = currentText.find("\\n", pos)) != std::string::npos)
-                        {
-                            currentText.replace(pos, 2, "\n");
-                            pos += 1;
-                        }
-                        pos = 0;
-                        while ((pos = currentText.find("\\\"", pos)) != std::string::npos)
-                        {
-                            currentText.replace(pos, 2, "\"");
-                            pos += 1;
-                        }
+//                         size_t pos = 0;
+//                         while ((pos = currentText.find("\\n", pos)) != std::string::npos)
+//                         {
+//                             currentText.replace(pos, 2, "\n");
+//                             pos += 1;
+//                         }
+//                         pos = 0;
+//                         while ((pos = currentText.find("\\\"", pos)) != std::string::npos)
+//                         {
+//                             currentText.replace(pos, 2, "\"");
+//                             pos += 1;
+//                         }
 
-                        if (currentText != lastText)
-                        {
-                            lastText = currentText;
-                            std::lock_guard<std::mutex> lock(g_DialogMutex);
-                            g_DialogText = currentText;
-                            g_ShouldShowDialog.store(true);
-                        }
-                    }
-                }
-                InternetCloseHandle(hConnect);
-            }
-            InternetCloseHandle(hInternet);
-        }
-        Sleep(5 * 60 * 1000);
-    }
-}
+//                         if (currentText != lastText)
+//                         {
+//                             lastText = currentText;
+//                             std::lock_guard<std::mutex> lock(g_DialogMutex);
+//                             g_DialogText = currentText;
+//                             g_ShouldShowDialog.store(true);
+//                         }
+//                     }
+//                 }
+//                 InternetCloseHandle(hConnect);
+//             }
+//             InternetCloseHandle(hInternet);
+//         }
+//         Sleep(5 * 60 * 1000);
+//     }
+// }
 
 inline FILETIME GetFileLastWriteTime(const std::string& path)
 {
@@ -517,7 +517,7 @@ void MainWorker(HMODULE hMod)
         }
 
         LogInjectedModules();
-        std::thread(DialogWorker).detach();
+        // std::thread(DialogWorker).detach();
 
         char szExeName[MAX_PATH];
         GetModuleFileNameA(NULL, szExeName, MAX_PATH);
@@ -549,8 +549,8 @@ void MainWorker(HMODULE hMod)
             {
                 LogToFile("!!! TERMINATING - " + std::string(
                     res == AuthResult::BANNED_UID ? "UID BANNED" : "ACCESS REVOKED"));
-                TerminateProcess(GetCurrentProcess(), 0);
-                _exit(0);
+                // TerminateProcess(GetCurrentProcess(), 0);
+                // _exit(0);
             }
             if (res == AuthResult::NET_ERROR)
             {
